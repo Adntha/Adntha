@@ -1,0 +1,41 @@
+name: Update Dynamic Neofetch
+
+on:
+  schedule:
+    # Berjalan otomatis setiap hari pukul 00:00 UTC
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/generate_neofetch.py"
+
+jobs:
+  update-neofetch:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Neofetch Generator
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USER: ${{ github.repository_owner }}
+        run: python scripts/generate_neofetch.py
+
+      - name: Commit and Push SVG if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/neofetch-dark.svg assets/neofetch-light.svg
+          git diff --staged --quiet || git commit -m "chore: update dynamic neofetch stats"
+          git push
